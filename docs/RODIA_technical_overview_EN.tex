@@ -1,0 +1,177 @@
+\documentclass[12pt,a4paper]{article}
+
+\usepackage[T1]{fontenc}
+\usepackage[a4paper,margin=2.5cm]{geometry} % smaller margins
+\usepackage{graphicx}    % Required for inserting images
+\usepackage{titlesec}    % control section spacing
+\usepackage{enumitem}    % control list spacing
+\usepackage{xcolor}
+\usepackage{tabularx}    % tables with wrapping columns
+
+\setlist{itemsep=2pt, topsep=4pt}
+
+\begin{document}
+
+\begin{titlepage}
+\centering
+\vspace*{4cm}
+
+{\Huge\bfseries RODIA\par}
+\vspace{0.6cm}
+{\Large Rocket Onboard Drone Interface Avionics\par}
+
+\vspace{1.2cm}
+\rule{0.75\textwidth}{0.4pt}\par
+\vspace{0.6cm}
+{\large\itshape Technical overview\par}
+\vspace{0.4cm}
+\rule{0.75\textwidth}{0.4pt}\par
+
+\vspace{2.5cm}
+{\large Vít Krejčí\par}
+\vspace{0.3cm}
+{\large Manhattan Rockets\par}
+\vspace{0.2cm}
+{\normalsize Czech Rocket Society\par}
+\vfill
+{\normalsize December 3, 2026\par}
+
+\end{titlepage}
+\newpage
+
+\section{Introduction}
+
+This document follows the project brief and precedes the schematic design. The brief explains the idea behind RODIA and sets out its requirements; this overview turns those requirements into concrete technical decisions. For each functional block of the board, it defines what the block must do, selects the specific components, and explains the reasons for choosing them. Once these decisions are made, the schematic can be drawn without further architectural changes.
+
+RODIA builds on RODIA Pathfinder, the first iteration of the board. Pathfinder has been built and tested in hardware, so RODIA shares parts of its architecture wherever possible. This keeps the design simple and reuses circuits that are already proven to work.
+
+\tableofcontents
+\newpage
+
+\section{Microcontroller}
+
+\noindent\textbf{Requirements:}
+\begin{itemize}
+  \item It must be an RP-series microcontroller.
+  \item It must have a hardware floating-point unit (FPU) for real-time sensor fusion.
+  \item It must provide four UARTs, either in hardware or through PIO: one for the drone flight controller, one for the GPS module, one for the ELRS receiver, and one spare.
+  \item It must have an ADC input for measuring the battery voltage.
+\end{itemize}
+
+\noindent\textbf{Examples:}
+
+\begin{center}
+\small
+\begin{tabularx}{\textwidth}{|l|l|c|c|X|}
+\hline
+\textbf{Chip} & \textbf{Package} & \textbf{GPIO} & \textbf{ADC inputs} & \textbf{Flash} \\
+\hline
+RP2350A & QFN-60, $7 \times 7$\,mm & 30 & 4 & External QSPI flash required \\
+\hline
+RP2354A & QFN-60, $7 \times 7$\,mm & 30 & 4 & 2\,MB in the package \\
+\hline
+RP2350B & QFN-80, $10 \times 10$\,mm & 48 & 8 & External QSPI flash required \\
+\hline
+RP2354B & QFN-80, $10 \times 10$\,mm & 48 & 8 & 2\,MB in the package \\
+\hline
+\end{tabularx}
+\end{center}
+
+\newpage
+
+\section{Power circuit}
+
+\noindent\textbf{Requirements:}
+\begin{itemize}
+  \item It must accept battery input up to 6S (25.2\,V) and survive voltage spikes above that, using a TVS diode and a regulator rated for at least 36\,V.
+  \item It must provide a 5\,V rail of at least 3\,A for the peripherals and servos, using a switching (buck) regulator. The 3\,A value is an estimate made by Claude and has not yet been verified.
+  \item It must provide a clean 3.3\,V rail for the MCU and sensors, using an LDO fed from the 5\,V rail.
+  \item It must run from USB 5\,V alone for programming and testing, with protection against back-feeding the USB port.
+  \item It must prevent the 5\,V rail of the drone flight controller and the 5\,V rail of RODIA from fighting each other.
+  \item It must measure the battery voltage through a resistor divider connected to the ADC.
+  \item It must feed the pyro channel directly from the battery. The pyro channel must be switched by a MOSFET rated for at least 40\,V, since a 6S battery exceeds the 30\,V rating of the AO3400A used on RODIA Pathfinder.
+  \item It may protect against reverse battery polarity (optional).
+\end{itemize}
+
+\noindent\textbf{List of components:}
+\begin{itemize}
+  \item battery connector,
+  \item reverse-polarity protection (optional),
+  \item TVS diode,
+  \item bulk input capacitors,
+  \item battery voltage divider (for measuring the battery voltage),
+  \item 5\,V buck regulator,
+  \item buck inductor,
+  \item buck output capacitors,
+  \item buck feedback resistors,
+  \item USB-C connector with CC resistors,
+  \item USB fuse (optional),
+  \item USB ESD protection,
+  \item power OR-ing and back-feed protection between USB and the buck (Schottky diodes),
+  \item 3.3\,V LDO,
+  \item low-noise sensor LDO (optional),
+  \item pyro channel feed from the battery,
+  \item power LED.
+\end{itemize}
+
+\newpage
+
+\section{Sensors}
+
+\noindent\textbf{Requirements:}
+\begin{itemize}
+  \item It must include a barometer for altitude measurement, similar to the BMP388 used on RODIA Pathfinder.
+  \item It must include a 6-axis IMU (accelerometer and gyroscope) whose data can be fused into an orientation.
+  \item The accelerometer must have a measurement range greater than $\pm$16\,g.
+\end{itemize}
+
+\noindent\textbf{Examples:}
+
+\begin{center}
+\small
+\begin{tabularx}{\textwidth}{|l|l|l|l|X|}
+\hline
+\textbf{IMU} & \textbf{Manufacturer} & \textbf{Accelerometer} & \textbf{Gyroscope} & \textbf{Notes} \\
+\hline
+LSM6DSV320X & ST & $\pm$16\,g and $\pm$320\,g & $\pm$4000\,$^\circ$/s & Two accelerometers in one package: precise low-g and high-g \\
+\hline
+ICM-45686 & TDK & $\pm$32\,g & $\pm$4000\,$^\circ$/s & $2.5 \times 3$\,mm package \\
+\hline
+BMI088 & Bosch & $\pm$24\,g & $\pm$2000\,$^\circ$/s & Designed for vibration robustness in drones and robots \\
+\hline
+ICM-42688-P + ADXL375 & TDK + ADI & $\pm$16\,g and $\pm$200\,g & $\pm$2000\,$^\circ$/s & Standard IMU with a separate high-g accelerometer \\
+\hline
+\end{tabularx}
+
+\vspace{0.8em}
+
+\begin{tabularx}{\textwidth}{|l|l|l|X|}
+\hline
+\textbf{Barometer} & \textbf{Manufacturer} & \textbf{Pressure range} & \textbf{Notes} \\
+\hline
+BMP388 & Bosch & 300--1250\,hPa & Used on RODIA Pathfinder \\
+\hline
+BMP390 & Bosch & 300--1250\,hPa & Successor of the BMP388 with lower noise, pin-compatible, same software interface \\
+\hline
+\end{tabularx}
+\end{center}
+
+\newpage
+
+\section{Connections}
+
+\subsection{Drone avionics connection}
+
+\noindent\textbf{Requirements:}
+\begin{itemize}
+  \item It must be possible to connect RODIA to a drone flight controller through UART for bidirectional communication.
+  \item It must provide UART connections for a GPS module, an ELRS receiver, and one spare UART.
+  \item All UART connections must use JST-SH connectors (1.0\,mm pitch), as is common on drone flight controllers.
+  \item The GPS connector must also carry the I\textsuperscript{2}C bus (SDA and SCL), so that the compass built into most drone GPS modules can be used.
+  \item The remaining unused GPIOs must be available as labelled solder pads along the board edge, with 3.3\,V and GND pads next to them.
+  \item It must provide servo outputs (signal, 5\,V and GND) for driving servo motors, for example for parachute deployment.
+  \item It must include a microSD card socket for flight data logging.
+  \item It must have four mounting holes in the standard 30.5 $\times$ 30.5\,mm pattern used by drone flight controllers and ESCs.
+\end{itemize}
+
+\end{document}

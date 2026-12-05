@@ -1,0 +1,65 @@
+\documentclass[12pt,a4paper]{article}
+
+\usepackage[a4paper,margin=2.5cm]{geometry} % smaller margins
+\usepackage{graphicx}    % Required for inserting images
+\usepackage{titlesec}    % control section spacing
+\usepackage{enumitem}    % control list spacing
+
+% Tighter spacing above/below headings: {left}{before}{after}
+\usepackage{xcolor}
+
+\begin{document}
+
+\begin{titlepage}
+\centering
+\vspace*{4cm}
+
+{\Huge\bfseries RODIA\par}
+\vspace{0.6cm}
+{\Large Rocket Onboard Drone Interface Avionics\par}
+
+\vspace{1.2cm}
+\rule{0.75\textwidth}{0.4pt}\par
+\vspace{0.6cm}
+{\large\itshape Project brief\par}
+\vspace{0.4cm}
+\rule{0.75\textwidth}{0.4pt}\par
+
+\vspace{2.5cm}
+{\large Vít Krejčí\par}
+\vspace{0.3cm}
+{\large Manhattan Rockets\par}   % delete or edit if not wanted
+\vspace{0.1cm}
+{\normalsize Czech Rocket Society\par}
+
+\vfill
+{\normalsize December 3, 2026\par}
+\end{titlepage}
+
+\section{Introduction}
+
+This document briefly introduces RODIA, a development board for RC and drone avionics, designed to connect to drone flight controllers and standard drone peripherals. It describes the motivation behind the board and the requirements it must meet. It is written by Vít Krejčí.
+
+\section{Motivation}
+
+During the development of the previous iteration, it became clear that much of what a rocket flight computer needs already exists in the world of drones. Drone flight controllers and their peripherals, such as GPS modules, receivers, telemetry radios and cameras, are mature, affordable and widely available, and they are built to withstand vibration, shock and fast dynamics. These are conditions shared by rocketry, RC cars and drones alike, yet each of these fields usually develops its own electronics separately.
+
+RODIA brings these worlds together. It is a development board with its own sensors for IMU fusion, designed for the conditions of RC vehicles and rockets, that connects directly to a drone flight controller and to standard drone peripherals. Instead of building a complete avionics stack from scratch, a user can rely on components that are already proven and add a freely programmable board that takes care of what the drone system was never designed for.
+
+\section{Requirements}
+
+\begin{itemize}
+  \item The board must be built around an RP-series microcontroller.
+  \item It must carry its own IMU and barometer, and be capable of fusing their data to output the orientation of the vehicle.
+  \item Its accelerometer must have a measurement range greater than $\pm$16\,g.
+  \item It must log flight data to an onboard SD card.
+  \item It must include a pyro channel powered directly from the battery.
+  \item It must be able to drive servo motors, for example for parachute deployment.
+  \item It must connect to standard drone peripherals, such as an ELRS transceiver and a GPS module, and to a drone flight controller for bidirectional communication, all through the standard connectors used on drone flight controllers.
+  \item It must have four mounting holes in the standard drone flight controller pattern.
+  \item It must accept input power from a 2S to 6S battery.
+  \item It must read its battery level.
+  \item Its power circuitry must handle the current expected from everything on the board and connected to it, including multiple servo motors.
+\end{itemize}
+
+\end{document}
