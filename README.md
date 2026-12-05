@@ -6,7 +6,7 @@
 
 | Document | Source |
 |---|---|
-| Project brief: motivation and requirements | [`docs/RODIA_project_brief_EN.tex`](docs/RODIA_project_brief_EN.tex) |
-| Technical overview: requirements and component choices per functional block | [`docs/RODIA_technical_overview_EN.tex`](docs/RODIA_technical_overview_EN.tex) |
+| Project brief: motivation and requirements | [`docs/RODIA_project_brief_EN.pdf`](docs/RODIA_project_brief_EN.pdf) |
+| Technical overview: requirements and component choices per functional block | [`docs/RODIA_technical_overview_EN.pdf`](docs/RODIA_technical_overview_EN.pdf) |
 
 Both are standalone LaTeX files (pdfLaTeX or XeLaTeX, no external figures).
